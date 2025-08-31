@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Caution Order TV Display</title>
+<style>
+body {
+  margin: 0;
+  background: #fff;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  font-family: Arial, sans-serif;
+  overflow: hidden;
+}
+
+#tv {
+  width: 95vw;
+  aspect-ratio: 16/9;
+  display: flex;
+  flex-direction: column; /* Header on top, panels below */
+  border: 2px solid #000;
+  background: #fff;
+}
+
+/* Header */
+#header {
+  text-align: center;
+  padding: 1vh 0;
+  border-bottom: 2px solid #000;
+}
+#header h1 {
+  margin: 0.3vh 0;
+  font-size: min(3vw, 5vh);
+  font-weight: bold;
+}
+#header h2 {
+  margin: 0.2vh 0;
+  font-size: min(2vw, 4vh);
+  font-weight: normal;
+}
+#header h3 {
+  margin: 0.2vh 0;
+  font-size: min(1.5vw, 3vh);
+  font-weight: normal;
+  color: #333;
+}
+
+/* Panels container */
+#panels {
+  flex: 1;
+  display: flex;
+  width: 100%;
+  height: 100%;
+}
+
+/* Left panel */
+#tablePanel {
+  width: 55%;
+  height: 100%;
+  overflow: hidden;
+  background: #fff;
+  padding: 0 2vw;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#scrollWrapper {
+  width: 100%;
+  transition: transform 1s ease-in-out;
+}
+
+/* Table */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed; /* keeps columns fixed width */
+  font-size: min(0.9vw, 1.5vh);
+}
+
+th, td {
+  border: 1px solid #000;
+  padding: 1vh 0.5vw;
+  text-align: center;
+  vertical-align: middle;
+  height: 6vh;  /* bigger row height for TV readability */
+  line-height: 1.4em;
+  overflow: hidden;
+  white-space: nowrap;   /* keep single line */
+  text-overflow: ellipsis;
+}
+
+/* Column widths */
+th:nth-child(1), td:nth-child(1) { width: 6%; }   /* Sr */
+th:nth-child(2), td:nth-child(2) { width: 22%; }  /* Section */
+th:nth-child(3), td:nth-child(3) { width: 18%; }  /* Kilometre (reduced) */
+th:nth-child(4), td:nth-child(4) { width: 10%; }  /* Speed */
+th:nth-child(5), td:nth-child(5) { width: auto; white-space: normal; } /* Remarks multiline */
+th:nth-child(6), td:nth-child(6) { width: 12%; }  /* Date */
+
+thead th {
+  background: #f0f0f0;
+  font-weight: bold;
+}
+
+/* Highlight row */
+.highlight {
+  background: rgba(255, 250, 140, 0.3) !important;
+  font-weight: bold;
+  transition: background 0.3s ease;
+}
+
+/* Right panel */
+#rightPanel {
+  width: 45%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 2vh 5vw 2vh 2vw; /* space left & right */
+  box-sizing: border-box;
+  background: #fafafa;
+}
+
+#detailBox {
+  width: 100%;
+  padding: 1vh 1.2vw;
+  border: 2px solid #000;
+  border-radius: 12px;
+  background: #fff;
+  font-size: min(1.2vw, 2.2vh);
+  line-height: 1.5em;
+  white-space: normal;
+}
+</style>
+</head>
+<body>
+
+<div id="tv">
+  <!-- Header -->
+  <div id="header">
+    <h1>Caution Order</h1>
+    <h2>Madgaon – Ratnagiri</h2>
+    <h3 id="date"></h3>
+  </div>
+
+  <!-- Panels -->
+  <div id="panels">
+    <!-- Left panel -->
+    <div id="tablePanel">
+      <div id="scrollWrapper">
+        <table id="coTable">
+          <thead>
+            <tr>
+              <th>Sr</th>
+              <th>Section</th>
+              <th>Kilometre</th>
+              <th>Speed</th>
+              <th>Remarks</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody id="coBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Right panel -->
+    <div id="rightPanel">
+      <h2>Caution Detail</h2>
+      <div id="detailBox">Loading...</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const cautions = [
+  { id:1, from:"MAO", to:"BALLI", km:"444/28–445/04", speed:"120", remark:"Whistle Freely", date:"07-Jan-25" },
+  { id:2, from:"BALLI", to:"CANCONA", km:"469/34–469/42", speed:"30", remark:"BLT Repair", date:"03-Feb-25" },
+  { id:3, from:"KARWAR", to:"HARWADA", km:"503/04–503/06", speed:"60", remark:"Under Observation", date:"05-Jan-25" },
+  { id:4, from:"ANKOLA", to:"ANKOLA YD", km:"528/26–529/12", speed:"90", remark:"CTR Work", date:"14-Jan-25" },
+  { id:5, from:"MANKI", to:"MURDESHWAR", km:"589/24–591/04", speed:"30", remark:"Destressing work in progress, caution required for entire stretch", date:"09-Feb-25" },
+  { id:6, from:"BHATKAL", to:"SHIROOR", km:"616/02–616/18", speed:"20", remark:"TSR/Whistle", date:"09-Feb-25" },
+  { id:7, from:"UDUPI", to:"INNANJE", km:"698/26–699/10", speed:"20", remark:"DSC Work", date:"10-Feb-25" }
+];
+
+const body = document.getElementById("coBody");
+const scrollWrapper = document.getElementById("scrollWrapper");
+const detailBox = document.getElementById("detailBox");
+const tablePanel = document.getElementById("tablePanel");
+
+function renderTable() {
+  cautions.forEach((c,i)=>{
+    const row = document.createElement("tr");
+    row.innerHTML = `
+      <td>${i+1}</td>
+      <td>${c.from}–${c.to}</td>
+      <td>${c.km}</td>
+      <td>${c.speed}</td>
+      <td>${c.remark}</td>
+      <td>${c.date}</td>
+    `;
+    body.appendChild(row);
+  });
+}
+renderTable();
+
+const rows = body.querySelectorAll("tr");
+let currentIndex = 0;
+
+function highlightRow(index){
+  rows.forEach(r=>r.classList.remove("highlight"));
+  const row = rows[index];
+  if(!row) return;
+  row.classList.add("highlight");
+
+  const c = cautions[index];
+  detailBox.innerHTML = `
+    <b>Section:</b> ${c.from} – ${c.to}<br>
+    <b>Kilometre:</b> ${c.km}<br>
+    <b>Speed:</b> ${c.speed} kmph<br>
+    <b>Remarks:</b> ${c.remark}<br>
+    <b>Date:</b> ${c.date}
+  `;
+
+  const rowTop = row.offsetTop;
+  const highlightY = tablePanel.clientHeight/2 - row.offsetHeight/2;
+  scrollWrapper.style.transform = `translateY(${highlightY - rowTop}px)`;
+}
+
+function cycle(){
+  highlightRow(currentIndex);
+  currentIndex = (currentIndex+1)%rows.length;
+}
+
+highlightRow(0);
+setInterval(cycle,5000);
+
+window.addEventListener('resize', ()=>highlightRow(currentIndex));
+
+// auto-update today's date in header
+document.getElementById("date").textContent =
+  "Date: " + new Date().toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric"
+  });
+
+// ✅ Request fullscreen automatically (kiosk mode)
+function launchFullscreen(elem) {
+  if (elem.requestFullscreen) {
+    elem.requestFullscreen();
+  } else if (elem.mozRequestFullScreen) { // Firefox
+    elem.mozRequestFullScreen();
+  } else if (elem.webkitRequestFullscreen) { // Chrome, Safari
+    elem.webkitRequestFullscreen();
+  } else if (elem.msRequestFullscreen) { // IE/Edge
+    elem.msRequestFullscreen();
+  }
+}
+
+window.addEventListener("load", () => {
+  setTimeout(() => launchFullscreen(document.documentElement), 1000);
+});
+</script>
+
+</body>
+</html>
